@@ -40,26 +40,18 @@ A couple of things I wanted that I hadn't seen:
 
 ## Architecture
 
-```mermaid
-flowchart LR
-  B([Browser])
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/architecture/context-dark.svg">
+  <img alt="Visitors browse the site and use its contact form. The owner edits its content. KyleOS uses Amazon Cognito to sign the owner in and Amazon SES for contact mail, and GitHub Actions deploys it on merge." src="docs/architecture/context.svg">
+</picture>
 
-  subgraph read [Read path]
-    B -->|GET| CF[CloudFront]
-    CF -->|OAC| S3[(S3 · versioned)]
-  end
-
-  subgraph write [Write path · owner only]
-    B -.#admin.-> COG[Cognito<br/>SRP + TOTP]
-    COG -->|JWT| GW[API Gateway]
-    GW --> L[Python Lambda]
-    L -->|validate + write| S3
-    L -->|invalidate| CF
-  end
-```
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/architecture/containers-dark.svg">
+  <img alt="The site and editor run in the browser. They load the site and its images through CloudFront from two S3 buckets, sign in with Cognito, and call an API of three Lambdas that saves content to S3 and sends contact mail through SES. Image uploads go from the browser straight to S3." src="docs/architecture/containers.svg">
+</picture>
 
 **Read path** — Browser → CloudFront → S3. No Lambda, no database, no cold start.
-**Write path** — Cognito (SRP + TOTP) → JWT → API Gateway → Lambda → S3 → CDN invalidation.
+**Write path** — Cognito (SRP + TOTP) → JWT → API Gateway → Lambda → S3 → CDN invalidation. Images go straight from the browser to S3, with a presigned URL.
 
 | | |
 |---|---|
