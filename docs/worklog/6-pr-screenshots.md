@@ -19,6 +19,8 @@ Done when the issue's list holds.
 
 - 2026-12-19 — small, faint differences are ignored: on CI the edges of rotated elements vary by up to 130 pixels between runs. An exact compare reported 5 screens on a PR that changed none.
 
+- 2026-12-19 — Snake is left out until #9: its board size really does vary, a bug these screenshots found.
+
 ## Assumptions not yet verified
 
 ## Done
