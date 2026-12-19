@@ -1,0 +1,16 @@
+# The project, who uses it, and what it depends on outside itself.
+...@style
+direction: right
+
+visitor: "Visitor" {class: person}
+owner: "Owner" {class: person}
+project: "KyleOS\npersonal site" {class: service}
+actions: "GitHub Actions\nruns Terraform" {class: external}
+cognito: "Amazon Cognito\npassword and code" {class: external}
+ses: "Amazon SES" {class: external}
+
+visitor -> project: "browses, contacts"
+owner -> project: "edits content"
+project -> cognito: "signs the owner in"
+project -> ses: "contact mail"
+actions -> project: "deploys on merge"

@@ -1,0 +1,27 @@
+# What runs, what keeps data, and where each lives.
+...@style
+direction: down
+
+visitor: "Visitor" {class: person}
+owner: "Owner" {class: person}
+app: "Site and editor\nReact, in the browser" {class: service}
+aws: "AWS" {
+  class: group
+  cdn: "CloudFront" {class: service}
+  api: "API\nthree Lambdas" {class: service}
+  images: "Images\nprivate S3 bucket" {class: store}
+  site: "Site and content\nversioned S3 bucket" {class: store}
+  login: "Cognito\nsign-in with MFA" {class: external}
+  mail: "SES" {class: external}
+  cdn -> images: reads
+  cdn -> site: reads
+  api -> site: "saves content"
+  api -> mail: "contact mail"
+}
+
+visitor -> app: "browses, contacts"
+owner -> app: "edits"
+app -> aws.images: "uploads"
+app -> aws.cdn: "site, images"
+app -> aws.api: "saves, contacts"
+app -> aws.login: "signs in"

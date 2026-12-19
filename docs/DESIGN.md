@@ -264,46 +264,10 @@ grep -rniE 'AKIA|[0-9]{12}|arn:aws|execute-api|amazonaws\.com|us-[a-z]+-[0-9]' \
 
 ## 6. System architecture
 
-```mermaid
-graph TB
-    subgraph Client
-        B[Browser — KyleOS SPA]
-    end
-
-    subgraph Edge
-        CF[CloudFront + OAC]
-    end
-
-    subgraph Storage
-        S3W[S3: static site<br/>config.json · content.json]
-        S3A[S3: uploaded images]
-    end
-
-    subgraph API["API Gateway HTTP API"]
-        LP[Lambda: PUT content]
-        LC[Lambda: POST contact]
-        LU[Lambda: POST upload-url]
-    end
-
-    COG[Cognito — TOTP MFA required]
-    SES[Amazon SES]
-
-    B -->|assets · config.json · content.json| CF
-    CF --> S3W
-    CF --> S3A
-
-    B -->|SRP + TOTP| COG
-    B -->|PUT /content · JWT| LP
-    B -->|POST /contact| LC
-    B -->|POST /upload-url · JWT| LU
-
-    LP -.->|JWT authorizer| COG
-    LU -.->|JWT authorizer| COG
-
-    LP -->|write + invalidate| S3W
-    LU -->|presigned PUT| S3A
-    LC --> SES
-```
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="architecture/containers-dark.svg">
+  <img alt="The site and editor run in the browser. They load the site and its images through CloudFront from two S3 buckets, sign in with Cognito, and call an API of three Lambdas that saves content to S3 and sends contact mail through SES. Image uploads go from the browser straight to S3." src="architecture/containers.svg">
+</picture>
 
 **Read path (every visitor):** Browser → CloudFront → S3. No Lambda, no database, no cold start. Fully edge-cached.
 
@@ -371,7 +335,7 @@ interface Content {
 
 **Validation:** `PUT /content` **must** validate against the schema before writing. A malformed write bricks the site. Reject with 400; never persist garbage. Define the schema **once** and share it — do not maintain two copies that will drift.
 
-**Contact spam:** hidden honeypot field (any value → silently 200, discard) plus per-IP rate limiting. **No reCAPTCHA** — Google dependency is out of scope.
+**Contact spam:** hidden honeypot field (any value → silently 200, discard) plus a low throttle on the route, shared by all callers: API Gateway doesn't limit per IP. **No reCAPTCHA** — Google dependency is out of scope.
 
 ---
 
