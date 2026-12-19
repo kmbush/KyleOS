@@ -1,0 +1,63 @@
+# Risk of a PR, by path. Read by scripts/ci/risk.sh, which explains the format.
+
+# Instructions agents follow, CI, hooks
+high .github/**
+high .claude/**
+high **/CLAUDE.md
+high **/AGENTS.md
+high **/REVIEW.md
+high CONVENTIONS.md
+high docs/REVIEW_GATE.md
+high docs/GIT_STRATEGY.md
+high **/*.sh
+high **/.*
+high *.yaml
+high *.yml
+
+# Dependencies
+high **/package.json
+high **/Cargo.toml
+high **/*lock.json
+high **/*lock.yaml
+high **/yarn.lock
+high **/pyproject.toml
+high **/requirements*.txt
+high **/uv.lock
+high **/Dockerfile*
+high **/Cargo.lock
+
+# Every merge to main applies this: IAM and the deploy role, CloudFront and its headers, DNS, buckets,
+# the login pool, the API's authorizer and its abuse limits
+high infra/**
+
+# The write API and the public contact form
+high services/api/**
+
+# Sign-in, the token, and the calls that carry it
+high apps/web/src/auth/**
+high apps/web/src/lib/cognito.ts
+high apps/web/src/lib/api.ts
+high apps/web/src/lib/config.ts
+high apps/web/src/stores/useAuth.ts
+
+# Saving content, and the shape the API checks before it overwrites the live document
+high apps/web/src/apps/Editor.tsx
+high apps/web/src/lib/useContent.ts
+high apps/web/src/lib/schema.*
+
+# What the build ships and how the site boots
+high apps/web/index.html
+high apps/web/vite.config.ts
+high apps/web/scripts/**
+high apps/web/src/main.tsx
+
+# Public examples: the leak check skips these names, so nothing else catches a real value here
+high **/*.example.*
+
+# Only adds test lines
+test apps/web/e2e/*.spec.ts
+test apps/web/src/**/*.test.ts
+
+low  **/README.md
+low  docs/worklog/**
+low  docs/architecture/**

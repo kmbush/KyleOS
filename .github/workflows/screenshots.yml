@@ -4,7 +4,10 @@ name: Screenshots
 # Example content only: the capture seeds content.example.json (ADR-002).
 on:
   pull_request:
-    paths: ["apps/web/**"]
+    paths:
+      - "apps/web/**"
+      - "scripts/ci/screenshots.sh"
+      - ".github/workflows/screenshots.yml"
 
 permissions:
   contents: read

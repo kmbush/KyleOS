@@ -80,15 +80,38 @@ Think one of these is wrong? Say so, with specific reasoning, and escalate. **Do
 
 ## Working style
 
-- Stay inside the current phase. Finish it, pass the gate, then move on.
-- **One branch per phase** (`phase/N-slug`), PR into `main`, **squash merge**. Never push to `main` directly. The Review Gate is the merge criterion. See `docs/GIT_STRATEGY.md`.
-- **The repo is private now and goes public at Phase 6.** Flipping to public exposes the *entire* history retroactively — so never commit an environment value, not even temporarily. "I'll clean it up later" is how repos leak.
+- Work no longer goes phase by phase. Every change starts from an issue, on its own branch (`CONTRIBUTING.md`), PR into `main`, **squash merge**. Never push to `main` directly. The owner merges, and the Review Gate is the merge criterion. `docs/GIT_STRATEGY.md` covers the build and the cutover.
+- Each branch keeps `docs/worklog/<issue>-<slug>.md`, with its next action first.
+- **The repo is public, history included** — so never commit an environment value, not even temporarily. "I'll clean it up later" is how repos leak.
+- Write "the owner", never a name, in new text. No AI trailers or session links in commits or PRs.
 - Small, reviewable units of work.
 - Tests alongside code, not after.
 - Architectural drift → escalate to the **Architect**. A decision the docs don't cover → escalate to **Kyle**. Never improvise on architecture.
 
 ---
 
-## Open questions blocking Phase 3
+## Checks
 
-Domain name and AWS account/region are unanswered — see DESIGN.md §13. They do not block Phases 0–2. **Ask Kyle before starting Phase 3.**
+Run all of these before calling anything done. CI runs the same ones.
+
+```sh
+bash scripts/leak-check.sh
+cd apps/web && npm ci
+npx biome ci .
+npx tsc --noEmit
+npm run test -- --run
+npm run build
+npm run test:e2e
+cd ../../services/api && python3 test_schema.py   # needs fastjsonschema
+```
+
+CI also runs `terraform plan` on PRs from this repo. It needs the owner's AWS account, so don't run it locally; use `terraform fmt -check -recursive infra`.
+
+---
+
+## Things that mislead
+
+- **Merging is deploying.** A push to `main` runs `terraform apply` and replaces the live site, even for a docs change.
+- The leak check skips `docs/`, `reference/` and `*.example.*`. Read those yourself.
+- A push to `main` never touches `content.json`. A schema change can still break the live document, which nothing in CI reads.
+- `apps/web/public/config.json` and `content.json` are copies of the examples, made once by the dev or e2e server. Delete them to pick up a changed example.
