@@ -1,0 +1,87 @@
+name: Screenshots
+
+# One comment per PR with before and after images of the screens it changes.
+# Example content only: the capture seeds content.example.json (ADR-002).
+on:
+  pull_request:
+    paths: ["apps/web/**"]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: screenshots-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  capture:
+    name: Capture the screens
+    # Fork and Dependabot PRs get a read-only token, so there is nothing to post with.
+    if: github.event.pull_request.head.repo.full_name == github.repository && github.actor != 'dependabot[bot]'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      # The merge commit; its first parent is the base branch, the "before".
+      - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: "20"
+          cache: npm
+          cache-dependency-path: apps/web/package-lock.json
+      - name: After
+        working-directory: apps/web
+        env:
+          SCREENSHOTS_DIR: ${{ runner.temp }}/after
+        run: |
+          npm ci
+          npx playwright install --with-deps chromium
+          npm run screenshots
+      # The PR's capture script runs against the base branch's app, so a PR that
+      # adds a screen still gets a before for every other one.
+      - name: Before
+        continue-on-error: true
+        env:
+          SCREENSHOTS_DIR: ${{ runner.temp }}/before
+        run: |
+          git worktree add ../base HEAD^1
+          cp -r apps/web/screenshots apps/web/playwright.screenshots.config.ts ../base/apps/web/
+          cd ../base/apps/web
+          npm ci
+          npx playwright install chromium
+          npx playwright test -c playwright.screenshots.config.ts
+      - name: Compare
+        run: |
+          sudo apt-get install -yq imagemagick
+          scripts/ci/screenshots.sh compare "$RUNNER_TEMP/before" "$RUNNER_TEMP/after" "$RUNNER_TEMP/changed"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: screenshots
+          path: ${{ runner.temp }}/changed
+          retention-days: 7
+
+  # Apart from the capture, so npm packages never run next to a token that can write.
+  post:
+    name: Post them on the PR
+    needs: capture
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write # refs/screenshots/pr-<n>
+      pull-requests: write # the comment
+    steps:
+      - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        with:
+          name: screenshots
+          path: ${{ runner.temp }}/changed
+      - run: scripts/ci/screenshots.sh post "$RUNNER_TEMP/changed"
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
