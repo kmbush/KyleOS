@@ -7,8 +7,9 @@
 # Env for post: REPO PR_NUMBER GH_TOKEN, and HEAD_SHA for the caption.
 set -euo pipefail
 
-# differing <before> <after> <fuzz>: how many pixels differ by more than the fuzz
-differing() { compare -metric AE -fuzz "$3" "$1" "$2" null: 2>&1 || true; }
+# differing <before> <after> <fuzz>: how many pixels differ by more than the fuzz.
+# ImageMagick 7 prints "135 (0.0001)", version 6 only "135".
+differing() { { compare -metric AE -fuzz "$3" "$1" "$2" null: 2>&1 || true; } | sed 's/ (.*//'; }
 
 # same <before> <after>. Chromium draws the edges of rotated elements slightly
 # differently from run to run: up to 130 pixels, none by more than 16%. So a change
@@ -19,6 +20,7 @@ same() {
   cmp -s "$1" "$2" && return 0
   [ -e "$1" ] || return 1
   strong=$(differing "$1" "$2" 25%) any=$(differing "$1" "$2" 0)
+  echo "${2##*/}: $any pixels differ, $strong strongly" >&2
   [ "$strong" = 0 ] && [[ $any =~ ^[0-9]+$ ]] && [ "$any" -le 500 ]
 }
 
