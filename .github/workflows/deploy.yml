@@ -5,9 +5,9 @@ on:
     branches: [main]
   pull_request:
 
-# OIDC only. No long-lived AWS keys anywhere. (ADR-007)
+# Only the jobs that sign in to AWS add id-token: write. The rest run npm and pip
+# packages, which must not be able to ask for the deploy login.
 permissions:
-  id-token: write
   contents: read
 
 env:
@@ -85,6 +85,10 @@ jobs:
       github.event.pull_request.head.repo.full_name == github.repository &&
       github.actor != 'dependabot[bot]'
     runs-on: ubuntu-latest
+    # OIDC only. No long-lived AWS keys anywhere. (ADR-007)
+    permissions:
+      contents: read
+      id-token: write
     # Terraform inputs (ADR-006): env-specific values live only in GitHub
     # secrets/vars + Actions context, injected as TF_VAR_* — never committed.
     env:
@@ -134,6 +138,10 @@ jobs:
     needs: verify
     if: github.ref == 'refs/heads/main' && github.event_name == 'push'
     runs-on: ubuntu-latest
+    # OIDC only. No long-lived AWS keys anywhere. (ADR-007)
+    permissions:
+      contents: read
+      id-token: write
     concurrency:
       group: production
       cancel-in-progress: false
